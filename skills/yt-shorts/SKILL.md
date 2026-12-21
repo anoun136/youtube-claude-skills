@@ -38,11 +38,16 @@ Needs ffmpeg with libass (`ytapi.py doctor`). SH = `python3 ~/.claude/skills/yt-
 
 1. Script: `/yt-script --short` → `lines.txt` (one caption beat per line).
 2. Media: ask for a folder of their own clips/photos (or footage they have rights to), named in order.
-3. Voice: best is the user reading `lines.txt` into their phone → `--voice take.m4a`. For a timing draft
-   only, `--say` makes a robotic macOS voice: say clearly it's a scratch track, not for posting.
-   ```bash
-   $SH create --script lines.txt --media media/ --voice take.m4a --hook "STOP DOING THIS" --music bed.mp3 -o short.mp4
-   ```
+3. Voice, either:
+   - **Kokoro AI voice (free, offline, Apache-2.0)**, exact caption timing per line:
+     ```bash
+     python3 ~/.claude/skills/yt-shorts/tts.py lines.txt -o voice.wav --voice af_heart
+     $SH create --script lines.txt --media media/ --voice voice.wav --voice-srt voice.srt --hook "STOP DOING THIS" -o short.mp4
+     ```
+     The channel's voice is set in `channel.md` ("Narration voice"); `tts.py --list` shows all voices. Installed in
+     `~/.claude/youtube/tts/` (venv + kokoro-v1.0.onnx + voices-v1.0.bin from the kokoro-onnx GitHub release).
+   - **The user's own recording**: `--voice take.m4a` (timed by line length, or exactly with `--voice-srt`).
+   - `--say` (macOS) is a scratch track for timing only.
 4. Look at frames, check, title, as in A.
 
 If the Short uses realistic AI-generated or altered footage/voice, tell the user it must be disclosed
