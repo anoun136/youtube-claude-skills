@@ -257,7 +257,10 @@ def create_cmd(a):
         voice = Path(a.voice).resolve()
         total = ffx.probe(voice)['duration']
         if a.voice_srt:
-            timing = ytlib.read_transcript(a.voice_srt)
+            timing = ytlib.read_transcript(a.voice_srt)          # phrase cues -> captions
+            lsrt = Path(a.voice_srt).with_suffix('.lines.srt')
+            if lsrt.exists():
+                vtiming = ytlib.read_transcript(lsrt)              # line cues -> one visual per script line
         else:
             chars = sum(len(l) for l in lines)
             t, timing = 0.0, []
@@ -267,14 +270,17 @@ def create_cmd(a):
             print('captions timed by line length: pass --voice-srt for exact timing')
     else:
         sys.exit('give --voice your-recording.m4a, or --say for a scratch voice')
-    total = timing[-1][1] + 0.6
+    total = max(timing[-1][1], ffx.probe(voice)['duration'] if a.voice else 0) + 0.6
+    vt = locals().get('vtiming') or timing
     if total > 180:
         sys.exit(f'{total:.0f}s: Shorts can be 3 minutes at most. Cut lines.')
     # 2. one visual segment per line
     segs = []
-    for i, (s, e, _) in enumerate(timing):
-        nxt = timing[i + 1][0] if i + 1 < len(timing) else total
-        d = max(0.5, nxt - s if i + 1 < len(timing) else total - s)
+    for i, (s, e, _) in enumerate(vt):
+        nxt = vt[i + 1][0] if i + 1 < len(vt) else total
+        d = max(0.5, nxt - s if i + 1 < len(vt) else total - s)
+        if i == 0:
+            d += s                                              # first shot covers from 0
         m = media[i % len(media)]
         out = tmp / f's{i:03d}.mp4'
         info = ffx.probe(m)
@@ -312,30 +318,28 @@ def create_cmd(a):
     shutil.copy(fnt, tmp / Path(fnt).name)
     write_ass(tmp / 'subs.ass', chunk_cues(timing, a.words), ffx.font_family(fnt), a.hook, a.hook_secs)
     out = Path(a.o).resolve()
-    args = ['-i', 'visual.mp4', '-i', str(voice)]
+    # audio is made as its own file first, so nothing in the video graph can drift or cut it short.
+    # Static gain to -14 LUFS (no dynamic loudnorm pumping), then a gentle peak limiter.
+    ffx.run(['-i', str(voice), '-af', f'aresample=48000,apad=whole_dur={total:.3f}', '-ac', '1', tmp / 'v.wav'])
+    meas = subprocess.run([ffx.FFMPEG, '-hide_banner', '-i', str(tmp / 'v.wav'), '-af', 'ebur128=framelog=quiet',
+                           '-f', 'null', '-'], capture_output=True, text=True).stderr
+    m = re.findall(r'I:\s+(-?[0-9.]+) LUFS', meas)
+    gain = max(-20.0, min(20.0, -15.5 - float(m[-1]))) if m else 0.0
+    vchain = f'acompressor=threshold=-20dB:ratio=2.5:attack=8:release=150:makeup=1,volume={gain + 1.5:.2f}dB'
     if a.music:
-        args += ['-stream_loop', '-1', '-i', str(Path(a.music).resolve())]
-        af = ('[1:a]aresample=48000,apad,asplit[v1][v2];[2:a]aresample=48000,volume=0.35[m];'
-              '[m][v1]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=400[duck];'
-              '[v2][duck]amix=inputs=2:duration=first:dropout_transition=0,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,alimiter=limit=0.84:attack=3:release=60:level=disabled[a]')
+        ffx.run(['-stream_loop', '-1', '-i', str(Path(a.music).resolve()), '-i', tmp / 'v.wav', '-filter_complex',
+                 f'[1:a]{vchain},asplit[v1][v2];[0:a]aresample=48000,volume=0.25[m];'
+                 '[m][v1]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=400[duck];'
+                 '[v2][duck]amix=inputs=2:duration=first:normalize=0,'
+                 'alimiter=limit=0.75:attack=6:release=120:level=disabled[a]', '-map', '[a]',
+                 '-t', f'{total:.3f}', '-ar', '48000', tmp / 'mix.wav'])
     else:
-        af = '[1:a]aresample=48000,apad,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,alimiter=limit=0.84:attack=3:release=60:level=disabled[a]'
-    ffx.run(['-f', 'lavfi', '-i', 'anoisesrc=d=0.4:c=pink:a=0.6', '-af',
-             'highpass=f=700,lowpass=f=5000,afade=t=in:d=0.15,afade=t=out:st=0.15:d=0.25,volume=0.5', '-ar', '48000',
-             tmp / 'whoosh.wav'])
-    args += ['-i', 'whoosh.wav']
-    wi = len([x for x in args if x == '-i']) - 1
-    starts = [s for s, _, _ in timing[1:]]
-    if starts:
-        ws = ''.join(f'[w{j}]' for j in range(len(starts)))
-        sfx = (f'[{wi}:a]asplit={len(starts)}{ws};' +
-               ''.join(f'[w{j}]adelay={int(max(0, t - 0.12) * 1000)}:all=1[d{j}];' for j, t in enumerate(starts)) +
-               ''.join(f'[d{j}]' for j in range(len(starts))) + f'amix=inputs={len(starts)}:normalize=0,volume=0.35[sfx];')
-        af = af.replace('[a]', '[va]') + ';' + sfx + '[va][sfx]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.84:level=disabled[a]'
+        ffx.run(['-i', tmp / 'v.wav', '-af', f'{vchain},alimiter=limit=0.75:attack=6:release=120:level=disabled',
+                 '-t', f'{total:.3f}', '-ar', '48000', tmp / 'mix.wav'])
     bar = (f'color=c=0xFFE14D:s={VW}x14:r={FPS}[bar];'
            f"[vs][bar]overlay=x='-W+W*t/{total:.3f}':y=0:shortest=1[v]")
-    args += ['-filter_complex', f'[0:v]subtitles=subs.ass:fontsdir=.[vs];{bar};{af}', '-map', '[v]', '-map', '[a]',
-             '-t', f'{total:.3f}'] + encode_args(out)
+    args = ['-i', 'visual.mp4', '-i', 'mix.wav', '-filter_complex', f'[0:v]subtitles=subs.ass:fontsdir=.[vs];{bar}',
+            '-map', '[v]', '-map', '1:a', '-t', f'{total:.3f}'] + encode_args(out)
     ffx.run(args, cwd=tmp)
     srt = out.with_suffix('.srt')
     ytlib.write_srt(timing, srt)

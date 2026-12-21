@@ -40,6 +40,15 @@ def engine():
     return Kokoro(str(m), str(v))
 
 
+def trim(audio, sr, thr=0.012, pad=0.03):
+    """Cut leading/trailing near-silence so our own pauses set the rhythm."""
+    idx = np.where(np.abs(audio) > thr)[0]
+    if not len(idx):
+        return audio
+    a0, a1 = max(0, idx[0] - int(pad * sr)), min(len(audio), idx[-1] + int(pad * sr))
+    return audio[a0:a1]
+
+
 def lang(voice):
     return 'en-gb' if voice[:1] == 'b' else 'en-us'
 
@@ -61,16 +70,27 @@ def main():
             sf.write(out / f'{v}.wav', audio, sr); print(out / f'{v}.wav')
         return
     lines = [l.strip() for l in Path(a.lines).read_text(encoding='utf-8').splitlines() if l.strip() and not l.startswith('#')]
-    chunks, cues, t, sr = [], [], 0.0, 24000
+    # Each phrase (split at , . ? ! ;) is voiced separately so every caption cue has its exact start and end.
+    # Pauses are added by us: short after commas, longer after sentences and between lines.
+    import re as _re
+    chunks, cues, lcues, t, sr = [], [], [], 0.0, 24000
     for line in lines:
-        audio, sr = k.create(line, voice=a.voice, speed=a.speed, lang=lang(a.voice))
-        d = len(audio) / sr
-        cues.append((t, t + d, line))
-        chunks += [audio, np.zeros(int(a.gap * sr), dtype=audio.dtype)]
-        t += d + a.gap
+        ls = t
+        phrases = [x.strip() for x in _re.findall(r'[^,.?!;:]+[,.?!;:]*', line) if x.strip()]
+        for j, ph in enumerate(phrases):
+            audio, sr = k.create(ph, voice=a.voice, speed=a.speed, lang=lang(a.voice))
+            audio = trim(audio, sr)
+            d = len(audio) / sr
+            cues.append((t, t + d, ph))
+            last = j == len(phrases) - 1
+            pause = a.gap + 0.12 if last else (0.10 if ph.endswith(',') else 0.22)
+            chunks += [audio, np.zeros(int(pause * sr), dtype=audio.dtype)]
+            t += d + pause
+        lcues.append((ls, t - a.gap - 0.12, line))
     sf.write(a.o, np.concatenate(chunks), sr)
     srt = str(Path(a.o).with_suffix('.srt'))
     ytlib.write_srt(cues, srt)
+    ytlib.write_srt(lcues, str(Path(a.o).with_suffix('.lines.srt')))
     print(f'{a.o}  {t:.1f}s  voice={a.voice} speed={a.speed}  captions -> {srt}')
 
 
