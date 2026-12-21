@@ -1,36 +1,52 @@
-# YouTube skills for Claude Code
+<p align="center">
+  <img src="assets/banner.svg" alt="YouTube Autopilot: 15 Claude Code skills that grow your channel" width="100%">
+</p>
 
-Fifteen Claude Code skills that run a YouTube channel with you: research, scripts, hooks, titles,
-thumbnails, Shorts, SEO, comment replies, analytics, scheduling and uploads.
+<p align="center">
+  <img src="https://img.shields.io/badge/Claude_Code-skills-6A2BE0?style=for-the-badge&logo=anthropic&logoColor=white" alt="Claude Code skills">
+  <img src="https://img.shields.io/badge/YouTube-Data_%2B_Analytics_API-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="YouTube API">
+  <img src="https://img.shields.io/badge/Python-3.9%2B-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.9+">
+  <img src="https://img.shields.io/badge/ffmpeg-video-007808?style=for-the-badge&logo=ffmpeg&logoColor=white" alt="ffmpeg">
+  <img src="https://img.shields.io/badge/license-MIT-FFE14D?style=for-the-badge" alt="MIT license">
+</p>
 
-**Nothing gets posted, uploaded or changed on your channel until you say yes in chat.**
+<h3 align="center">🎬 Your channel's research team, writer, editor and community manager, living in Claude Code.</h3>
 
-| skill | command | what it does |
-|---|---|---|
-| Producer | `/yt` | Takes a video from idea to upload-ready in one project folder, and runs the daily and weekly routines. |
-| Setup | `/yt-setup` | Health check, channel profile, your voice, operating rules, and the YouTube API connection. |
-| Script | `/yt-script` | The whole script in your voice, with timestamps, B-roll cues and re-hooks. It reads your retention habits first. Also writes Shorts scripts. |
-| Hook | `/yt-hook` | Three openings, each with the first-second frame, on-screen text and the open loop. Graded against your own 0:30 retention. |
-| Title | `/yt-title` | Ten titles from 38 formulas, shown as phone home, phone search and desktop actually cut them. Three different ideas picked for Test & compare. |
-| Thumbnail | `/yt-thumb` | Picks your footage's sharpest, best-lit frames, punches in, adds bold text, outputs 1280x720 under 2 MB, and makes a phone-size preview. |
-| Shorts | `/yt-shorts` | Five Shorts per long video, picked from real rewatch spikes. Face crop or blurred-background framing, captions in word chunks, hook text, -14 LUFS audio. It can also build faceless Shorts from a script and your media. |
-| SEO | `/yt-seo` | Description, chapters, tags and hashtags built from the terms people search to find you. Checked against YouTube's rules, and applied to a live video on your yes. |
-| Reply | `/yt-reply` | Sorts new comments and drafts **funny**, on-point replies in your voice (sincere ones on sensitive comments). Posts only the replies you approve, and never answers anyone twice. |
-| Retention | `/yt-retention` | Pulls the exact 100-point retention curve and compares it with similar videos. Finds the drops and rewatches, names the cause, and finds patterns across videos. |
-| Ideas | `/yt-ideas` | Outliers beating their own channel's normal (adjusted for age and format), title shapes that win in your niche, your search terms and comment requests. |
-| Stats | `/yt-stats` | Your period against the one before: format split, traffic sources, every video. Ends with repeat, stop and try. |
-| Plan | `/yt-plan` | Your upload week, timed to when your viewers are on, with every prep step dated. |
-| Humanizer | `/yt-human` | Removes AI tells: stock words, filler, dashes, hidden characters, "not X but Y", groups of three, flat rhythm. Gives a score and a rewrite list. |
-| Publish | `/yt-publish` | Uploads through the API with all metadata, thumbnail, the made-for-kids answer and the AI-content disclosure. Private or scheduled, only on your yes. |
+<p align="center">
+  Find ideas that are already winning · write scripts in your voice · make Shorts with a free AI narrator ·
+  reply to every comment (funny by default) · learn from your own retention data.<br>
+  <b>🔒 Nothing is posted, uploaded or changed on your channel until you say yes.</b>
+</p>
 
 ---
 
-## Install (about 2 minutes)
+## ✨ What's inside
 
-You need: the **Claude desktop app, Code tab** (or the `claude` CLI), **Python 3.9+** (no packages),
-and **ffmpeg** for thumbnails and Shorts.
+| | Skill | Command | What you get |
+|:-:|---|---|---|
+| 🧭 | **Producer** | `/yt` | One command from idea to upload-ready video, plus daily and weekly channel routines. |
+| ⚙️ | **Setup** | `/yt-setup` | Health check, channel profile, your voice, your rules, and the YouTube API connection. |
+| 💡 | **Ideas** | `/yt-ideas` | Videos beating their own channel's average in your niche, the title shapes that win, and what your viewers ask for. |
+| ✍️ | **Script** | `/yt-script` | Full script in your voice with timestamps, B-roll and on-screen text. Learns from where viewers left before. |
+| 🪝 | **Hook** | `/yt-hook` | Three openings for the first 15 seconds, with exactly what's on screen in second one. |
+| 🏷️ | **Title** | `/yt-title` | Ten titles from 38 formulas, previewed the way phones and desktop cut them off. |
+| 🖼️ | **Thumbnail** | `/yt-thumb` | Three thumbnails from your sharpest frames: 1280×720, under 2 MB, with a phone-size preview. |
+| 📱 | **Shorts** | `/yt-shorts` | Vertical Shorts from long videos or from scratch: free AI voice, word-by-word captions, fast cuts, progress bar. |
+| 🔎 | **SEO** | `/yt-seo` | Description, chapters, tags and hashtags from what people actually search, checked against YouTube's rules. |
+| 💬 | **Reply** | `/yt-reply` | Funny, on-point reply drafts for every comment (sincere on sensitive ones). Posts only what you approve. |
+| 📉 | **Retention** | `/yt-retention` | Finds the exact second people stop watching, and why. |
+| 📊 | **Stats** | `/yt-stats` | Your week in numbers: what moved, what to repeat, what to stop. |
+| 🗓️ | **Plan** | `/yt-plan` | Your upload week, timed to when your viewers are online. |
+| 🧑‍🎤 | **Humanizer** | `/yt-human` | Strips AI tells from anything written, then scores it. |
+| 🚀 | **Publish** | `/yt-publish` | Uploads or schedules with all metadata and thumbnail, only on your yes. |
 
-### 1. Get the skills
+---
+
+## 🚀 Install in 2 minutes
+
+**You need:** 🖥️ the Claude desktop app (Code tab) or the `claude` CLI · 🐍 Python 3.9+ · 🎞️ ffmpeg
+
+**1️⃣ Get the skills**
 
 ```bash
 git clone https://github.com/anoun136/youtube-claude-skills.git ~/youtube-claude-skills
@@ -40,110 +56,92 @@ git clone https://github.com/anoun136/youtube-claude-skills.git ~/youtube-claude
 bash ~/youtube-claude-skills/install.sh
 ```
 
-This copies the 15 skill folders into `~/.claude/skills/` and runs a health check.
-Or just paste this repo's link into a Claude Code chat and say **"install these skills"**.
+> 💡 Or paste this repo's link into a Claude Code chat and say **"install these skills"**.
 
-### 2. Install ffmpeg (for `/yt-thumb` and `/yt-shorts`)
+**2️⃣ Install ffmpeg** (for thumbnails and Shorts)
 
-| system | command |
-|---|---|
-| Mac | `brew install ffmpeg-full` (the plain `ffmpeg` formula can't draw text or burn in captions; the scripts find `ffmpeg-full` automatically) |
-| Windows | `winget install ffmpeg` |
-| Linux | `sudo apt install ffmpeg` |
+| 🍎 Mac | 🪟 Windows | 🐧 Linux |
+|---|---|---|
+| `brew install ffmpeg-full` | `winget install ffmpeg` | `sudo apt install ffmpeg` |
 
-### 3. Optional: check everything works
+> On a Mac use `ffmpeg-full`: the plain formula can't draw text or burn in captions. The scripts find it automatically.
+
+**3️⃣ Optional: free AI narrator** (for faceless Shorts)
+
+Ask Claude to *"set up the Kokoro voice"*. It installs [Kokoro](https://github.com/thewh1teagle/kokoro-onnx) (Apache-2.0,
+about 400 MB, runs offline, allowed on monetized channels) into `~/.claude/youtube/tts/`.
+
+**4️⃣ Check it works** (no YouTube account needed)
 
 ```bash
 bash ~/youtube-claude-skills/tests/selftest.sh
 ```
 
-It generates a test video, then runs the retention, title, humanizer, thumbnail and Shorts tools on it.
-It ends with `ALL OK`. No YouTube account needed. On a Mac it uses `say` for the test voice.
+✅ Ends with `ALL OK`.
 
-### 4. Set up your channel
+**5️⃣ Connect your channel:** open a **new** Code chat and type `/yt-setup`. Claude builds your channel
+profile, voice and rules, then walks you through a free Google Cloud login (about 10 minutes).
+🔐 You sign in to Google yourself; Claude never sees your password.
 
-Open a **new** Code chat and type:
+---
+
+## 🎯 Everyday use
+
+| 🗣️ You say | ⚡ What happens |
+|---|---|
+| `/yt` a video about budget lighting | Idea → titles → hook → script → thumbnails → description → Shorts → schedule, in one project folder. |
+| `/yt-shorts` make a Short about octopus hearts | Script → AI voice → images → vertical video with synced captions. |
+| `/yt-reply` | A table of funny reply drafts. Approve all, some, or edit; only those get posted. |
+| `/yt-retention` | Where people left your last videos and why, saved for your next script. |
+| run my channel today | Comment drafts, fresh-upload check and today's plan in five lines. |
+| weekly YouTube routine | Stats → retention → new ideas → next week's plan. |
+
+⏰ You can schedule the daily and weekly routines. Scheduled runs only draft and report.
+
+---
+
+## 🛡️ Safe by design
+
+- ✋ Every write action (reply, upload, edit, thumbnail) refuses to run until you approve it in chat.
+- 🚫 There is no command to delete, hide, report or block anything.
+- 📒 A reply ledger stops anyone getting answered twice.
+- 💾 Video details are backed up before any edit.
+- 🔑 Your Google token stays on your machine with owner-only permissions.
+- 😄 Funny replies have guardrails: laugh with people, never at them; answer first, joke second; sincere on sensitive topics.
+
+---
+
+## 🗂️ Files
 
 ```
-/yt-setup
+skills/
+  yt/              🧭 producer (pipeline + routines)
+  yt-setup/        ⚙️ ytapi.py (YouTube API), ytlib.py, ffx.py, templates/
+  yt-shorts/       📱 shorts.py (video builder), tts.py (Kokoro AI voice)
+  yt-<skill>/      SKILL.md + its script
+assets/            🎨 banner
+install.sh  uninstall.sh  tests/selftest.sh
 ```
 
-Claude will:
-1. Run the health check.
-2. Build your **channel profile**, **voice** (from 2-3 of your real scripts or transcripts) and
-   **operating rules** in `~/.claude/youtube/`. The rules say what Claude may do alone, what needs your
-   yes, and your reply tone (funny by default).
-3. Walk you through connecting the **YouTube API**. It's free, takes about 10 minutes, and gives exact
-   retention, comments, stats and uploads. You create a Google Cloud OAuth "Desktop app" client, save
-   it as `~/.claude/youtube/client_secret.json`, and sign in to Google **yourself** in the browser.
-   Claude never sees your password.
+📁 Your own data lives in `~/.claude/youtube/` (profile, voice, rules, notes, projects, login token). It is never stored in this repo.
 
-Without the API, the skills fall back to reading YouTube Studio through **Claude in Chrome**
-(Customize → Connectors → Chrome, signed in to YouTube).
-
-### Update later
+## 🔄 Update · 🗑️ Uninstall
 
 ```bash
 cd ~/youtube-claude-skills && git pull && bash install.sh
 ```
 
-Your data in `~/.claude/youtube/` is never touched by updates.
-
-### Uninstall
-
 ```bash
 bash ~/youtube-claude-skills/uninstall.sh
 ```
 
-Add `--data` to also delete your profile, notes and Google login token.
+Add `--data` to uninstall to also delete your profile, notes and Google login token.
+
+## 👥 For teammates
+
+Everyone installs on their own machine and connects their **own** channel; nothing is shared between installs.
+To share a house style, commit an edited `skills/yt-setup/templates/rules.md` or `voice.md` here.
 
 ---
 
-## Everyday use
-
-| you say | what happens |
-|---|---|
-| `/yt` a video about budget lighting | Idea → titles → hook → script → (you record) → thumbnails → description → Shorts → schedule → upload. Step by step, in one project folder. |
-| `/yt-reply` | Funny reply drafts for every new comment, shown as a table. Approve all, some, or edit; only those get posted. |
-| `/yt-retention` | Where people left your last videos and why, saved as notes your next script avoids. |
-| `/yt-shorts` with `long.mp4` | Five vertical Shorts with captions, cut from the moments people rewatched. |
-| run my channel today | Comment drafts, a check on fresh uploads, and today's plan, in five lines. |
-| weekly YouTube routine | Stats, then retention, then new ideas, then next week's plan. |
-
-You can schedule the daily and weekly routines (ask Claude to "schedule this every morning").
-Scheduled runs only draft and report. Posting still waits for your yes.
-
-## Safety by design
-- Every write command (`reply`, `upload`, `update-meta`, `thumbnail`) refuses to run without `--yes`,
-  and Claude only adds it after you approve in chat.
-- There is no command to delete, hide, report or block anything.
-- A reply ledger (`~/.claude/youtube/replied.json`) stops anyone getting answered twice.
-- Video details are backed up before any edit.
-- The Google token is stored with owner-only permissions and never leaves your machine, except to Google.
-- Funny replies have guardrails: Claude laughs with people, never at them, answers real questions
-  first, and drops the jokes on sensitive comments.
-
-## Files
-
-```
-skills/
-  yt/              producer (pipeline + routines)
-  yt-setup/        ytapi.py (YouTube Data + Analytics API), ytlib.py, ffx.py, templates/
-  yt-<skill>/      SKILL.md + its script
-install.sh  uninstall.sh  tests/selftest.sh
-```
-
-Your data lives in `~/.claude/youtube/`: channel.md, voice.md, rules.md, retention-notes.md, ideas.md,
-plan.md, stats/, projects/, and the OAuth token. It isn't stored in this repo.
-
-## For teammates
-Each person installs it on their own machine and connects their **own** channel. Nothing is shared
-between installs. To share house style, commit an edited `skills/yt-setup/templates/rules.md` or
-`voice.md` here; new installs start from those templates.
-
-## Credits
-Inspired by [pedrambuilds/youtube-agent-skill](https://github.com/pedrambuilds/youtube-agent-skill)
-(MIT). This version was rewritten around the official YouTube APIs and adds the producer, setup,
-publish, from-scratch Shorts and safety layers.
-
-MIT License.
+<p align="center">Made with 💜 for creators · MIT License</p>
