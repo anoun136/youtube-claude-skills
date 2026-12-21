@@ -40,6 +40,14 @@ import ffx  # noqa: E402
 import ytlib  # noqa: E402
 
 VW, VH, FPS = 1080, 1920, 30
+# zoompan moves: (zoom, x, y) expressions; {f} = frames in the shot
+MOVES = [
+    ('1.0+0.22*on/{f}', 'iw/2-(iw/zoom/2)', 'ih/2-(ih/zoom/2)'),                 # punch in, centre
+    ('1.3', '(iw-iw/zoom)*on/{f}', 'ih/2-(ih/zoom/2)'),                          # pan left -> right
+    ('1.28-0.2*on/{f}', 'iw/2-(iw/zoom/2)', 'ih*0.3-(ih/zoom/2)'),               # pull out, upper third
+    ('1.3', '(iw-iw/zoom)*(1-on/{f})', 'ih/2-(ih/zoom/2)'),                      # pan right -> left
+    ('1.12+0.25*on/{f}', 'iw*0.55-(iw/zoom/2)', 'ih*0.42-(ih/zoom/2)'),          # fast punch, off-centre
+]
 OPENERS = r"^(here'?s|the (secret|trick|problem|mistake|reason)|nobody|never|stop|this is|if you|most people|i (was|thought|tried|made|lost|found))\b"
 WEAK_START = r'^(so|and|but|um|uh|like|yeah|okay|ok|anyway|also)\b'
 
@@ -83,8 +91,8 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Cap,{font_name},92,&H00FFFFFF,&H0000E6FF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,7,3,2,90,90,620,1
-Style: Hook,{font_name},84,&H0000E6FF,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,7,3,8,80,80,260,1
+Style: Cap,{font_name},108,&H00FFFFFF,&H0000E6FF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,9,4,2,70,70,640,1
+Style: Hook,{font_name},124,&H0000E6FF,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,10,5,8,60,60,240,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -96,8 +104,16 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         nxt = chunks[i + 1][0] if i + 1 < len(chunks) else e
         e = min(max(e, s + 0.25), nxt if nxt > s else e)            # no overlaps, no flicker
         txt = ass_escape(w.upper() if upper else w)
-        pop = r'{\fscx85\fscy85\t(0,90,\fscx100\fscy100)}'           # small pop-in per chunk
-        lines.append(f'Dialogue: 0,{ass_time(s)},{ass_time(e)},Cap,,0,0,0,,{pop}{txt}')
+        ws = txt.split(' ')
+        tot = sum(len(x) for x in ws) or 1
+        t0 = s
+        for j, w in enumerate(ws):                                        # current word in yellow, popped
+            t1 = e if j == len(ws) - 1 else t0 + (e - s) * len(w) / tot
+            parts = [(r'{\c&H00E6FF&\fscx112\fscy112}' + x + r'{\c&HFFFFFF&\fscx100\fscy100}') if k == j else x
+                     for k, x in enumerate(ws)]
+            pop = r'{\fscx88\fscy88\t(0,80,\fscx100\fscy100)}' if j == 0 else ''
+            lines.append(f'Dialogue: 0,{ass_time(t0)},{ass_time(t1)},Cap,,0,0,0,,{pop}' + ' '.join(parts))
+            t0 = t1
     Path(path).write_text(head + '\n'.join(lines) + '\n', encoding='utf-8')
 
 
@@ -197,7 +213,7 @@ def cut_cmd(a):
         args += ['-filter_complex', f'[0:v]{vf}[v]', '-map', '[v]', '-map', '0:a?']
     else:
         args += ['-vf', vf]
-    args += ['-af', 'loudnorm=I=-14:TP=-1.5:LRA=11,afade=t=in:d=0.05'] + encode_args(out)
+    args += ['-af', 'loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,alimiter=limit=0.84:attack=3:release=60:level=disabled,afade=t=in:d=0.05'] + encode_args(out)
     ffx.run(args, cwd=tmp)
     print(f'{out}  {e - s:.1f}s  mode={a.mode}' + (f' x={a.x}' if a.mode == 'crop' else ''))
 
@@ -264,14 +280,23 @@ def create_cmd(a):
         info = ffx.probe(m)
         still = m.suffix.lower() in ('.jpg', '.jpeg', '.png', '.webp')
         if still:
-            frames = int(d * FPS) + 1
-            zdir = '+' if i % 2 == 0 else '-'
-            z0 = '1.0' if zdir == '+' else '1.12'
-            vf = (f'scale={VW * 2}:{VH * 2}:force_original_aspect_ratio=increase,crop={VW * 2}:{VH * 2},'
-                  f"zoompan=z='{z0}{zdir}0.12*on/{frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
-                  f'd={frames}:s={VW}x{VH}:fps={FPS},setsar=1')
-            ffx.run(['-loop', '1', '-i', m, '-t', f'{d:.3f}', '-vf', vf, '-an', '-c:v', 'libx264', '-preset',
-                     'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p', '-r', str(FPS), out])
+            n = max(1, round(d / a.cut_every))
+            parts = []
+            for k in range(n):
+                dd = d / n
+                frames = int(dd * FPS) + 1
+                st = MOVES[(i * 3 + k) % len(MOVES)]
+                z, x, y = (v.format(f=frames) for v in st)
+                flash = ',fade=t=in:st=0:d=0.12:color=white' if k == 0 and i > 0 else ''
+                vf = (f'scale={VW * 2}:{VH * 2}:force_original_aspect_ratio=increase,crop={VW * 2}:{VH * 2},'
+                      f"zoompan=z='{z}':x='{x}':y='{y}':d={frames}:s={VW}x{VH}:fps={FPS},"
+                      f'eq=contrast=1.08:saturation=1.2,vignette=PI/5,setsar=1{flash}')
+                po = tmp / f's{i:03d}_{k}.mp4'
+                ffx.run(['-loop', '1', '-i', m, '-t', f'{dd:.3f}', '-vf', vf, '-an', '-c:v', 'libx264', '-preset',
+                         'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p', '-r', str(FPS), po])
+                parts.append(po)
+            (tmp / f'p{i}.txt').write_text(''.join(f"file '{q}'\n" for q in parts))
+            ffx.run(['-f', 'concat', '-safe', '0', '-i', tmp / f'p{i}.txt', '-c', 'copy', out])
         else:
             mode = 'crop' if info['height'] >= info['width'] * 0.9 else a.clip_mode
             vf = frame_filter(mode, 0.5, info['width'], info['height'])
@@ -292,10 +317,24 @@ def create_cmd(a):
         args += ['-stream_loop', '-1', '-i', str(Path(a.music).resolve())]
         af = ('[1:a]aresample=48000,apad,asplit[v1][v2];[2:a]aresample=48000,volume=0.35[m];'
               '[m][v1]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=400[duck];'
-              '[v2][duck]amix=inputs=2:duration=first:dropout_transition=0,loudnorm=I=-14:TP=-1.5:LRA=11[a]')
+              '[v2][duck]amix=inputs=2:duration=first:dropout_transition=0,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,alimiter=limit=0.84:attack=3:release=60:level=disabled[a]')
     else:
-        af = '[1:a]aresample=48000,apad,loudnorm=I=-14:TP=-1.5:LRA=11[a]'
-    args += ['-filter_complex', f'[0:v]subtitles=subs.ass:fontsdir=.[v];{af}', '-map', '[v]', '-map', '[a]',
+        af = '[1:a]aresample=48000,apad,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,alimiter=limit=0.84:attack=3:release=60:level=disabled[a]'
+    ffx.run(['-f', 'lavfi', '-i', 'anoisesrc=d=0.4:c=pink:a=0.6', '-af',
+             'highpass=f=700,lowpass=f=5000,afade=t=in:d=0.15,afade=t=out:st=0.15:d=0.25,volume=0.5', '-ar', '48000',
+             tmp / 'whoosh.wav'])
+    args += ['-i', 'whoosh.wav']
+    wi = len([x for x in args if x == '-i']) - 1
+    starts = [s for s, _, _ in timing[1:]]
+    if starts:
+        ws = ''.join(f'[w{j}]' for j in range(len(starts)))
+        sfx = (f'[{wi}:a]asplit={len(starts)}{ws};' +
+               ''.join(f'[w{j}]adelay={int(max(0, t - 0.12) * 1000)}:all=1[d{j}];' for j, t in enumerate(starts)) +
+               ''.join(f'[d{j}]' for j in range(len(starts))) + f'amix=inputs={len(starts)}:normalize=0,volume=0.35[sfx];')
+        af = af.replace('[a]', '[va]') + ';' + sfx + '[va][sfx]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.84:level=disabled[a]'
+    bar = (f'color=c=0xFFE14D:s={VW}x14:r={FPS}[bar];'
+           f"[vs][bar]overlay=x='-W+W*t/{total:.3f}':y=0:shortest=1[v]")
+    args += ['-filter_complex', f'[0:v]subtitles=subs.ass:fontsdir=.[vs];{bar};{af}', '-map', '[v]', '-map', '[a]',
              '-t', f'{total:.3f}'] + encode_args(out)
     ffx.run(args, cwd=tmp)
     srt = out.with_suffix('.srt')
@@ -355,6 +394,7 @@ def main():
             p.add_argument('--voice'); p.add_argument('--voice-srt'); p.add_argument('--say', action='store_true')
             p.add_argument('--say-voice'); p.add_argument('--music'); p.add_argument('--gap', type=float, default=0.15)
             p.add_argument('--clip-mode', default='blur', choices=['crop', 'blur', 'fit'])
+            p.add_argument('--cut-every', type=float, default=1.7, help='seconds per shot for still images')
     p = sub.add_parser('check'); p.add_argument('files', nargs='+')
     p = sub.add_parser('frame'); p.add_argument('video'); p.add_argument('--at', default='0:01'); p.add_argument('-o', default='frame.jpg')
     a = ap.parse_args()
